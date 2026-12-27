@@ -67,3 +67,6 @@ C:\Users\username\AppData\Local\FolioInk\
 └── runtime\       # 运行时组件
 ```
 **注：username为自己电脑账户的用户名。**
+
+## 博客地址
+https://blog.csdn.net/qq_36533690/article/details/173151393
