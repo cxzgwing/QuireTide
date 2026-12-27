@@ -1,0 +1,114 @@
+name: Android build
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Prepare Android SDK
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+            'platforms;android-36' 'build-tools;36.0.0' 'platform-tools'
+      - run: npm ci
+      - run: npm test
+      - run: npm run test:android-files
+      - name: Build and sign the APK using SDK tools
+        run: node scripts/build-android.mjs
+      - name: Verify packaged resources and permissions
+        run: |
+          set -euo pipefail
+          version=$(node -p "require('./package.json').version")
+          name="页澜-${version}-Android"
+          apk="output/$name.apk"
+          [[ -f "$apk" ]] || { echo "Missing $apk"; exit 1; }
+          echo "ANDROID_APK=$apk" >> "$GITHUB_ENV"
+          echo "ANDROID_ARTIFACT=$name" >> "$GITHUB_ENV"
+          aapt="$ANDROID_HOME/build-tools/36.0.0/aapt2"
+          badging=$("$aapt" dump badging "$apk")
+          echo "$badging"
+          grep -Eq "^application: .*icon='res/mipmap-[^']+/ic_launcher.png'" <<<"$badging"
+          grep -Eq "^launchable-activity: .*icon='res/mipmap-[^']+/ic_launcher.png'" <<<"$badging"
+          permissions=$("$aapt" dump permissions "$apk")
+          if grep -Fq 'uses-permission' <<<"$permissions"; then
+            echo "$permissions"
+            exit 1
+          fi
+          python3 - "$apk" <<'PY'
+          from pathlib import Path
+          from sys import argv
+          from zipfile import ZipFile
+          with ZipFile(argv[1]) as apk:
+              assert apk.testzip() is None
+              for density in ["mdpi", "hdpi", "xhdpi", "xxhdpi", "xxxhdpi"]:
+                  icon = next(n for n in apk.namelist() if n.startswith("res/mipmap-" + density + "-") and n.endswith("/ic_launcher.png"))
+                  assert apk.read(icon).startswith(b"\x89PNG\r\n\x1a\n")
+              assert apk.read("classes.dex").startswith(b"dex\n")
+              names = [item.orig_filename for item in apk.infolist()]
+              assert len(set(names)) == len(names)
+              assert all("\\" not in n for n in names)
+              props = Path("android/gradle.properties").read_text(encoding="utf-8").splitlines()
+              required = next(line.split("=", 1)[1] for line in props if line.startswith("qtWebAssets="))
+              expected = {"assets/web/" + name for name in required.split(",")}
+              assert {n for n in names if n.startswith("assets/")} == expected
+              web = Path(".build/android-web")
+              for p in expected:
+                  assert apk.read(p) == (web / Path(p).name).read_bytes()
+          PY
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          gradle-version: '8.13'
+          cache-disabled: true
+      - name: Check the Android Studio project
+        run: gradle --no-daemon -p android :app:assembleDebug
+      - name: Start the APK and verify WebView readiness
+        timeout-minutes: 15
+        run: |
+          set -euo pipefail
+          export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          image='system-images;android-36;google_apis;x86_64'
+          sdkmanager 'emulator' "$image"
+          echo no | avdmanager create avd --name QuireTide --package "$image" --device pixel_6
+          sudo chown "$USER" /dev/kvm
+          emulator -avd QuireTide -no-window -no-audio -no-snapshot -no-boot-anim \
+            -accel on -gpu swiftshader -camera-back none -camera-front none > .build/emulator.log 2>&1 &
+          trap 'adb emu kill >/dev/null 2>&1 || true' EXIT
+          timeout 420 bash -c 'adb wait-for-device; until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 2; done' \
+            || { tail -100 .build/emulator.log; exit 1; }
+          adb shell input keyevent 82
+          adb install "$ANDROID_APK"
+          adb logcat -c
+          adb shell am start -W -n io.github.cxzgwing.quiretide/.MainActivity
+          for attempt in {1..90}; do
+            log=$(adb logcat -d -s QuireTide:I AndroidRuntime:E)
+            if grep -Fq 'FATAL EXCEPTION' <<<"$log"; then break; fi
+            if grep -Fq 'Editor ready' <<<"$log"; then
+              echo 'Android editor and WebView started.'
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "$log"
+          exit 1
+      # The ephemeral signing key stays on the runner.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ env.ANDROID_ARTIFACT }}
+          path: ${{ env.ANDROID_APK }}
+          if-no-files-found: error
+          compression-level: 0
