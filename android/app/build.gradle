@@ -1,0 +1,46 @@
+plugins {
+    id 'com.android.application'
+}
+
+def repository = rootProject.file('..')
+def versionInfo = new groovy.json.JsonSlurper().parse(rootProject.file('../package.json'), 'UTF-8')
+def editorAssets = layout.buildDirectory.dir('generated/quiretide/assets')
+def assetNames = project.property('qtWebAssets').split(',') as List
+
+android {
+    namespace project.property('qtAppId')
+    compileSdk project.property('qtTargetSdk').toInteger()
+    buildToolsVersion '36.0.0'
+
+    defaultConfig {
+        applicationId project.property('qtAppId')
+        minSdk project.property('qtMinSdk').toInteger()
+        targetSdk project.property('qtTargetSdk').toInteger()
+        versionCode project.property('qtVersionCode').toInteger()
+        versionName versionInfo.version
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    sourceSets.main.assets.srcDir(editorAssets)
+}
+
+// Use the same offline web bundle and explicit asset list as the SDK-only build.
+def bundleEditor = tasks.register('bundleEditor', Exec) {
+    workingDir repository
+    commandLine 'node', 'scripts/bundle.mjs', '--android'
+}
+def copyEditorAssets = tasks.register('copyEditorAssets', Sync) {
+    dependsOn bundleEditor
+    into editorAssets
+    from(rootProject.file('../.build/android-web')) {
+        include assetNames
+        into 'web'
+    }
+}
+
+tasks.named('preBuild') {
+    dependsOn copyEditorAssets
+}

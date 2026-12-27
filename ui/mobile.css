@@ -1,0 +1,386 @@
+/* Scope all phone layout to the bundled native mobile hosts. */
+@media screen {
+  body.phone {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    overscroll-behavior: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .phone button {
+    touch-action: manipulation;
+  }
+  .phone header {
+    height: 49px;
+    padding: 0 5px;
+    gap: 0;
+    justify-content: space-between;
+    font-size: 14px;
+  }
+  .phone header > button {
+    width: 42px;
+    min-height: 44px;
+    padding: 0;
+  }
+  .phone header > button svg {
+    width: 20px;
+    height: 20px;
+  }
+  .phone header > .grow {
+    display: none;
+  }
+  .phone #modes {
+    position: static;
+    transform: none;
+    flex: 1;
+    max-width: 252px;
+    gap: 2px;
+    padding: 3px;
+    margin-inline: 2px;
+  }
+  .phone #modes button {
+    flex: 1;
+    min-height: 34px;
+    font-size: 14px;
+    padding: 0;
+  }
+  .phone #modes svg {
+    display: none;
+  }
+  .phone header [data-action=save],
+  .phone #tabbar > button {
+    color: var(--accent);
+  }
+  .phone #tabbar {
+    padding-inline: 0 5px;
+    font-size: 14px;
+    height: 42px;
+  }
+  .phone #tabbar > button {
+    flex: none;
+    min-width: 40px;
+    min-height: 40px;
+    margin: 0;
+    padding: 0 6px;
+  }
+  .phone #tabbar > [data-menu=file] {
+    gap: 3px;
+    font-weight: 500;
+  }
+  .phone #tabbar > [data-menu=file] svg {
+    width: 14px;
+  }
+  .phone #tabbar > :is([data-action=next],[data-action=previous]) {
+    display: none;
+  }
+  .phone .docTab {
+    margin: 0;
+    padding: 0 0 0 10px;
+    min-width: 128px;
+    max-width: min(60vw, 250px);
+  }
+  .phone .docTab [role=tab] {
+    padding: 0;
+    gap: 5px;
+  }
+  .phone .docTab .closeTab {
+    width: 36px;
+    min-height: 40px;
+  }
+  .phone .docTab svg {
+    width: 17px;
+    height: 17px;
+  }
+  .phone #formatBar {
+    display: flex;
+    flex: none;
+  }
+  .phone #dismissKeyboard {
+    display: none;
+    border-left: 1px solid var(--border);
+    border-top: 1px solid var(--border);
+    border-radius: 0;
+    color: var(--accent);
+    width: 44px;
+    flex: none;
+  }
+  .phone #paper:focus-within + #formatBar #dismissKeyboard {
+    display: flex;
+  }
+  .phone #dismissKeyboard svg {
+    width: 22px;
+    height: 22px;
+  }
+  .phone #tools {
+    flex: 1;
+    min-width: 0;
+    height: 45px;
+    padding: 0 4px;
+    border-top: 1px solid var(--border);
+    border-bottom: 0;
+    gap: 0;
+    justify-content: flex-start;
+    overflow: auto hidden;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+  .phone #tools::-webkit-scrollbar {
+    display: none;
+  }
+  .phone #tools button,
+  .phone #tools button.optional,
+  .phone #tools button[data-action] {
+    flex: none;
+    display: flex;
+    min-height: 42px;
+    min-width: 42px;
+    padding: 0 6px;
+    font-size: 14px;
+  }
+  .phone #tools button svg {
+    width: 18px;
+    height: 18px;
+  }
+  .phone #tools button[data-menu=math] svg {
+    width: 18px;
+  }
+  .phone #tools .divider {
+    margin-inline: 3px;
+  }
+  .phone footer {
+    gap: 8px;
+    padding: 0 8px;
+    height: 36px;
+    white-space: nowrap;
+    background: var(--sidebar);
+  }
+  .phone footer button {
+    min-height: 35px;
+  }
+  .phone #counter, .phone #saveState {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .phone #position, .phone #encoding, .phone.read #formatBar, .phone.focus #formatBar {
+    display: none;
+  }
+  .phone #sidebar,
+  .phone #drawerBackdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+  }
+  .phone.drawer #sidebar {
+    display: flex;
+    width: min(86vw, 320px);
+    z-index: 20;
+    box-shadow: 4px 0 24px #0002;
+  }
+  .phone.drawer #drawerBackdrop {
+    display: block;
+    background: #101a234d;
+    border-radius: 0;
+    z-index: 19;
+  }
+  .phone #drawerClose {
+    margin-left: auto;
+    width: 40px;
+    min-height: 42px;
+  }
+  .phone .brand {
+    gap: 9px;
+  }
+  .phone #documentActions button,
+  .phone .tabs button,
+  .phone nav button {
+    min-height: 44px;
+    font-size: 14px;
+  }
+  .phone #documentActions {
+    margin: 4px 12px 10px;
+  }
+  .phone .tabs {
+    margin: 4px 12px 6px;
+  }
+  .phone .tabs button {
+    padding-bottom: 6px;
+  }
+  .phone #editor .cm-content,
+  .phone .prose {
+    padding: 21px 18px 28vh;
+  }
+  .phone #editor .source .cm-content {
+    padding: 16px 10px 28vh;
+  }
+  .phone #editor .cm-lineNumbers .cm-gutterElement {
+    padding-inline: 5px;
+  }
+  .phone #editor .cm-content,
+  .phone #editor .cm-line,
+  .phone .prose * {
+    -webkit-user-select: text;
+    user-select: text;
+  }
+  .phone #editor .g-task {
+    width: 1.12em;
+    height: 1.12em;
+  }
+  .phone #editor .preview {
+    cursor: pointer;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  .phone .preview.flow svg {
+    max-width: none;
+    min-width: min(100%, 240px);
+  }
+  .phone .preview.inline {
+    display: inline-block;
+    vertical-align: middle;
+    max-width: 100%;
+    overflow: auto hidden;
+  }
+  .phone .prose table,
+  .phone .prose pre {
+    display: block;
+    overflow-x: auto;
+    overflow-wrap: normal;
+    white-space: pre;
+    max-width: 100%;
+  }
+  .phone #editor .cm-search {
+    padding: 5px;
+    gap: 4px;
+    overflow-y: auto;
+    max-height: min(36vh, 200px);
+  }
+  .phone #editor .cm-search input:not([type=checkbox]) {
+    min-width: 64px;
+    flex: 1;
+    font-size: 16px;
+  }
+  .phone #editor .cm-search button {
+    min-height: 35px;
+    padding: 4px 7px;
+  }
+  .phone #popup {
+    padding: 6px;
+    max-width: calc(100vw - 20px);
+    max-height: calc(100vh - 24px);
+    overscroll-behavior: contain;
+  }
+  .phone #popup button,
+  .phone #popup .theme button {
+    min-height: 44px;
+    font-size: 15px;
+  }
+  .phone #popup h3 {
+    max-width: 220px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .phone #popup .theme {
+    width: min(265px, calc(100vw - 40px));
+  }
+  .phone #backgroundDialog,
+  .phone #fontDialog,
+  .phone #modal {
+    inset: 0;
+    margin: auto;
+    width: min(calc(100vw - 24px), 440px);
+    max-width: 100%;
+    max-height: calc(100vh - 20px);
+    padding: 16px;
+    font-size: 14px;
+    overflow: auto;
+  }
+  .phone #backgroundDialog {
+    margin-bottom: 10px;
+  }
+  .phone #backgroundDialog::backdrop {
+    background: #101a231c;
+  }
+  .phone #bgOpacity {
+    height: 30px;
+  }
+  .phone .fontGrid, .phone #fontMore .fontGrid {
+    grid-template-columns: minmax(0, 1fr) 100px;
+    gap: 7px;
+  }
+  .phone #fontMore label:last-child {
+    grid-column: span 2;
+  }
+  .phone .fontGrid select {
+    font-size: 16px;
+    height: 42px;
+  }
+  .phone dialog .choices {
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .phone dialog .choices button,
+  .phone #fontMore summary,
+  .phone #bgFit button,
+  .phone #fontClose,
+  .phone #bgClose {
+    min-height: 41px;
+    padding-inline: 9px;
+  }
+  .phone #toast {
+    width: max-content;
+    max-width: calc(100vw - 28px);
+    bottom: min(100px, 23vh);
+    overflow-wrap: anywhere;
+    pointer-events: none;
+  }
+}
+@media screen and (min-width: 470px) {
+  .phone #modes {
+    position: absolute;
+    transform: translateX(-50%);
+    width: min(252px, calc(100% - 280px));
+    margin: 0;
+  }
+  .phone header > .grow {
+    display: block;
+  }
+}
+@media screen and (max-width: 355px) {
+  .phone header > button {
+    width: 37px;
+  }
+  .phone #modes button {
+    font-size: 13px;
+  }
+  .phone #fontDialog .choices button {
+    padding-inline: 5px;
+    font-size: 13px;
+  }
+}
+@media screen and (max-height: 495px) {
+  .phone:not(.focus) footer {
+    display: none;
+  }
+  .phone #editor .cm-content, .phone .prose {
+    padding-top: 12px;
+  }
+  .phone .brand {
+    height: 42px;
+  }
+  .phone #documentActions, .phone .tabs {
+    margin-block: 0;
+  }
+}
+@media screen and (max-height: 300px) {
+  .phone #tabbar {
+    display: none;
+  }
+  .phone header {
+    height: 43px;
+  }
+}
+@media print {
+  .phone #formatBar, .phone #drawerBackdrop {
+    display: none;
+  }
+}

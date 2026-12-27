@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "id": "iris-evening",
+  "name": "鸢尾暮色",
+  "author": "cxzgwing",
+  "base": "dark",
+  "colors": {
+    "background": "#211e30",
+    "sidebar": "#1a1827",
+    "surface": "#2a263b",
+    "text": "#e2dff1",
+    "heading": "#faf5ff",
+    "muted": "#b6abc9",
+    "border": "#423956",
+    "accent": "#c8acff",
+    "accentSoft": "#403258",
+    "link": "#9dd5fc",
+    "selection": "#584477",
+    "codeText": "#f8b8cc",
+    "codeBackground": "#312c45",
+    "quote": "#cfb7ef",
+    "keyword": "#dcadff",
+    "string": "#9edfc9",
+    "number": "#ffc994"
+  },
+  "typography": {
+    "font": "sans",
+    "monoFont": "mono",
+    "fontSize": 17,
+    "lineHeight": 1.85,
+    "width": 820,
+    "headingScale": 2.05,
+    "headingWeight": 700,
+    "radius": 9
+  }
+}

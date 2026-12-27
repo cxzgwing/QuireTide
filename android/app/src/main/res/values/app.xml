@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">页澜</string>
+    <style name="Theme.QuireTide" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">#FAFCFA</item>
+        <item name="android:statusBarColor">#FAFCFA</item>
+        <item name="android:navigationBarColor">#FAFCFA</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:colorAccent">#1D726D</item>
+        <item name="android:forceDarkAllowed">false</item>
+    </style>
+</resources>

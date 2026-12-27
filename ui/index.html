@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="author" content="cxzgwing">
+<title>页澜 QuireTide v1.0.0</title>
+<link rel="icon" type="image/svg+xml" href="/quiretide.svg">
+<link rel="stylesheet" href="/app.css">
+<script defer src="/app.js"></script>
+</head>
+<body>
+<div id="window">
+  <aside id="sidebar">
+    <div class="brand"><img src="/quiretide.svg" width="34" height="34" alt="月下落笔"><strong>页澜</strong><span>QuireTide</span></div>
+    <div id="documentActions" role="group" aria-label="文档操作">
+      <button data-action="open" title="打开文档  Ctrl + O" aria-keyshortcuts="Control+O"><i data-i="folder"></i>打开文档</button>
+      <button data-action="new" title="新建文档  Ctrl + N" aria-keyshortcuts="Control+N"><i data-i="plus"></i>新建文档</button>
+    </div>
+    <div class="tabs"><button data-action="outline" class="on"><i data-i="outline"></i>大纲</button><button data-action="recent"><i data-i="clock"></i>最近</button></div>
+    <nav id="nav" aria-label="文档导航"></nav>
+  </aside>
+  <main>
+    <header>
+      <button data-action="side" title="切换侧栏  Ctrl + Alt + L"><i data-i="panel"></i></button>
+      <div class="seg" id="modes">
+        <button data-action="live" class="on" title="即时编辑"><i data-i="edit"></i>即时</button>
+        <button data-action="source" title="源码  Ctrl + /"><i data-i="code"></i>源码</button>
+        <button data-action="read" title="阅读  Ctrl + Shift + P"><i data-i="book"></i>阅读</button>
+      </div>
+      <div class="grow"></div>
+      <button data-action="save" title="保存  Ctrl + S"><i data-i="save"></i></button>
+      <button data-menu="themes" title="主题、字体与背景图片" aria-label="主题、字体与背景图片"><i data-i="palette"></i></button>
+      <button data-menu="more" title="更多选项"><i data-i="more"></i></button>
+    </header>
+    <div id="tabbar">
+      <div id="documents" role="tablist" aria-label="已打开的文档"></div>
+      <button data-action="new" title="新建文档  Ctrl + N" aria-label="新建文档"><i data-i="plus"></i></button>
+      <button data-action="previous" aria-label="上一个标签页" title="上一个标签页  Ctrl + Shift + Tab"><i data-i="left"></i></button>
+      <button data-action="next" aria-label="下一个标签页" title="下一个标签页  Ctrl + Tab"><i data-i="right"></i></button>
+    </div>
+    <section id="tools" aria-label="排版工具"></section>
+    <div id="paper">
+      <div id="wallpaper" aria-hidden="true" hidden></div>
+      <section id="editor"></section>
+      <div id="reader" hidden><article class="prose"></article></div>
+    </div>
+    <footer>
+      <button data-action="focus" title="专注模式  F11"><i data-i="focus"></i><span id="focusLabel">专注</span></button>
+      <span id="saveState"></span>
+      <div class="grow"></div>
+      <span id="position"></span><span id="counter"></span><span id="encoding">UTF-8</span>
+      <button data-menu="zoom" id="zoom">100%</button>
+    </footer>
+  </main>
+</div>
+<div id="popup" hidden></div>
+<dialog id="modal"><h2></h2><div class="message"></div><div class="choices"></div></dialog>
+<dialog id="fontDialog" aria-labelledby="fontTitle">
+  <div class="fontHead">
+    <h2 id="fontTitle"><i data-i="type"></i>字体设置</h2>
+    <button id="fontClose" aria-label="关闭字体设置" title="取消  Esc"><i data-i="close"></i></button>
+  </div>
+  <div class="fontGrid">
+    <label>正文字体<select id="fontBody" autofocus></select></label>
+    <label>字号<select id="fontBodySize"></select></label>
+  </div>
+  <div id="fontStatus" role="status" hidden></div>
+  <details id="fontMore">
+    <summary><i data-i="down"></i>更多设置</summary>
+    <div class="fontGrid">
+      <label>代码字体<select id="fontCode"></select></label>
+      <label>代码字号<select id="fontCodeSize"></select></label>
+      <label>正文行高<select id="fontLeading"></select></label>
+    </div>
+    <p id="fontNote">仅使用本机字体，发布文档前请确认字体授权。</p>
+  </details>
+  <section id="fontPreview" aria-label="字体预览（100%）">
+    月光落在纸上，远处是海。<span>Aa 123</span>
+    <code>const page = 42</code>
+  </section>
+  <div class="choices">
+    <button id="fontReset">恢复字体默认值</button>
+    <button id="fontCancel">取消</button>
+    <button id="fontApply" class="primary">应用</button>
+  </div>
+</dialog>
+<dialog id="backgroundDialog" aria-labelledby="backgroundTitle">
+  <div class="backgroundHead">
+    <h2 id="backgroundTitle">背景图片</h2>
+    <button id="bgClose" title="取消  Esc" aria-label="关闭背景设置"><i data-i="close"></i></button>
+  </div>
+  <input type="file" id="bgFile" accept=".jpg,.jpeg,.png,.webp,.gif,.bmp" hidden>
+  <button id="bgChoose">
+    <img id="bgPreview" alt="" hidden>
+    <span id="bgHint"><i data-i="image"></i>选择本地图片</span>
+    <span id="bgReplace" hidden>更换图片</span>
+  </button>
+  <div id="bgName"></div>
+  <div id="bgError" role="alert" hidden></div>
+  <fieldset id="bgSettings">
+    <div class="bgLabel">
+      <label for="bgOpacity">不透明度</label><output id="bgValue" for="bgOpacity"></output>
+    </div>
+    <input id="bgOpacity" type="range" min="0" max="100" value="15">
+    <div class="bgLabel" id="bgFitLabel">显示方式</div>
+    <div class="seg" id="bgFit" role="group" aria-labelledby="bgFitLabel">
+      <button data-fit="cover" title="等比铺满，裁去超出部分">铺满</button>
+      <button data-fit="contain" title="等比缩放，完整显示图片">适应</button>
+      <button data-fit="tile" title="按原有比例重复排列">平铺</button>
+    </div>
+  </fieldset>
+  <p>所有标签页共用。本机保存图片副本，导出和打印时不显示。</p>
+  <div class="choices">
+    <button id="bgRemove">移除</button>
+    <button id="bgCancel">取消</button>
+    <button id="bgApply" class="primary">应用</button>
+  </div>
+</dialog>
+<div id="toast" role="status" hidden></div>
+</body></html>
