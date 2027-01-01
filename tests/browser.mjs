@@ -18,10 +18,11 @@ try {
     }
   })
   const sample = readFileSync('examples/iris.folio.json', 'utf8')
+  const androidScreenshot = 'docs/android-writing.jpg'
   await page.route('https://quiretide.invalid/**', async (r) => {
     const part = new URL(r.request().url()).pathname.slice(1) || 'index.html'
     if (part === 'image/logos/assets/quiretide.svg') return r.fulfill({ path: 'assets/quiretide.svg' })
-    if (part === 'image/logos/docs/android-writing.png') return r.fulfill({ path: 'docs/android-writing.png' })
+    if (part === 'image/logos/' + androidScreenshot) return r.fulfill({ path: androidScreenshot })
     if (
       ![
         'app.js',
@@ -124,6 +125,16 @@ try {
   await page.goto('https://quiretide.invalid/')
   const click = (s) => page.locator(s).first().click()
   const key = (k) => page.keyboard.press(k)
+  // close() clears [open] before the editor's close handler releases its action lock.
+  // Listen before the click so the next shortcut cannot race that handler.
+  async function closeDialog(action) {
+    await page.locator('dialog[open]').evaluate((dialog) => {
+      window.dialogClosed = false
+      dialog.addEventListener('close', () => { window.dialogClosed = true }, { once: true })
+    })
+    await action()
+    await page.waitForFunction(() => window.dialogClosed)
+  }
   const openTabMenu = async (selector = '.docTab.active [role=tab]') => {
     await page.locator(selector).first().click({ button: 'right' })
     const box = await page.locator('#popup[role=menu]').boundingBox()
@@ -311,8 +322,7 @@ try {
   await click('#fontMore summary')
   await page.selectOption('#fontBodySize', '24')
   assert.equal(await fontStyle('#fontPreview'), '24px')
-  await key('Escape')
-  await page.waitForSelector('#fontDialog', {state: 'hidden'})
+  await closeDialog(() => key('Escape'))
   assert.equal(await fontStyle('.cm-scroller'), originalType)
   await fonts()
   await page.selectOption('#fontBody', 'Microsoft YaHei')
@@ -357,7 +367,7 @@ try {
   await click('#fontReset')
   assert.equal(await fontStyle('#fontPreview'), originalType)
   assert.ok(await page.locator('#fontDialog select').evaluateAll(inputs => inputs.every(s => !s.value)))
-  await click('#fontCancel')
+  await closeDialog(() => click('#fontCancel'))
   await customType()
   await page.setViewportSize({width: 730, height: 510})
   await fonts()
@@ -391,8 +401,7 @@ try {
   assert.equal(await paper.evaluate((el) => getComputedStyle(el).opacity), '0.16')
   await page.locator('#bgOpacity').blur()
   await page.screenshot({ path: '.build/background.png' })
-  await click('#bgApply')
-  await page.waitForSelector('#backgroundDialog', { state: 'hidden' })
+  await closeDialog(() => click('#bgApply'))
   const savedBackground = await imageURL()
   const imageName = await page.locator('#bgName').textContent()
   await background()
@@ -481,9 +490,7 @@ try {
   await page.waitForSelector('.docTab.active.modified')
   await key('Control+w')
   await page.waitForSelector('dialog[open]')
-  await page.locator('#modal').getByText('取消', { exact: true }).click()
-  await page.waitForFunction(() => !document.querySelector('dialog').open)
-  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))))
+  await closeDialog(() => page.locator('#modal').getByText('取消', { exact: true }).click())
   await key('Control+s')
   await page.waitForFunction(() => window.saved.endsWith('写作测试'))
   await page.reload()
@@ -495,7 +502,7 @@ try {
   await fonts()
   assert.equal(await page.inputValue('#fontBody'), 'Microsoft YaHei')
   await page.screenshot({ path: '.build/fonts-dark.png' })
-  await click('#fontCancel')
+  await closeDialog(() => click('#fontCancel'))
   await page.evaluate(() => { window.noFonts = true })
   await fonts()
   assert.match(await page.locator('#fontBody option:checked').innerText(), /未检测到/)
@@ -510,13 +517,7 @@ try {
   await background()
   await page.locator('#bgPreview').evaluate((img) => img.decode())
   assert.equal(await page.locator('#bgName').textContent(), imageName)
-  await page.evaluate(() => {
-    window.backgroundClosed = new Promise((resolve) => {
-      document.querySelector('#backgroundDialog').addEventListener('close', () => resolve(), { once: true })
-    })
-  })
-  await click('#bgCancel')
-  await page.evaluate(() => window.backgroundClosed)
+  await closeDialog(() => click('#bgCancel'))
   assert.equal(
     await page.evaluate(() => getComputedStyle(document.body).backgroundColor),
     'rgb(33, 30, 48)',
@@ -532,15 +533,13 @@ try {
   await usesSong('.cm-scroller')
   await background()
   await click('#bgRemove')
-  await click('#bgApply')
-  await page.waitForSelector('#backgroundDialog', { state: 'hidden' })
+  await closeDialog(() => click('#bgApply'))
   await page.reload()
   await page.waitForFunction(() => document.querySelector('#saveState').textContent === '新文档')
   await background()
   assert.equal(await page.locator('#bgPreview').isVisible(), false)
   assert.equal(await imageURL(), 'none')
-  await click('#bgCancel')
-  await page.waitForFunction(() => !document.querySelector('#backgroundDialog').open)
+  await closeDialog(() => click('#bgCancel'))
   console.log('Background picker, preview, cancellation, reload, removal, print and export checks passed.')
   // Switch between unsaved tabs, including repeated names, without sharing history.
   await page.evaluate(() => {
@@ -552,9 +551,9 @@ try {
     ]
   })
   await key('Control+o')
-  await page.waitForSelector('dialog[open]')
-  assert.match(await page.locator('dialog .message').innerText(), /无法读取文件/)
-  await click('dialog .primary')
+  await page.waitForSelector('#modal[open]')
+  assert.match(await page.locator('#modal .message').innerText(), /无法读取文件/)
+  await closeDialog(() => click('#modal .primary'))
   await page.waitForSelector('.cm-line:has-text("甲文档")')
   assert.equal(await page.locator('.docTab').count(), 2)
   assert.deepEqual(await page.locator('.docTab [role=tab]').allInnerTexts(), ['笔记.md · A', '笔记.md · B'])
@@ -586,8 +585,7 @@ try {
   await page.waitForSelector('dialog[open]')
   await page.getByText('放弃更改', { exact: true }).click()
   await page.waitForFunction(() => document.querySelector('dialog[open] .message')?.textContent.includes('B/笔记'))
-  await page.locator('#modal').getByText('取消', { exact: true }).click()
-  await page.waitForSelector('dialog', { state: 'hidden' })
+  await closeDialog(() => page.locator('#modal').getByText('取消', { exact: true }).click())
   assert.equal(await page.evaluate(() => !!window.quit), false)
   assert.equal(await page.locator('.docTab.modified').count(), 2)
   await page.evaluate(() => { window.cancelSave = true })
@@ -813,7 +811,7 @@ try {
   const shots = [
     '# ' + tag + ' 页澜', '',
     '<p align="center">',
-    '  <img width="30%" src="./docs/android-writing.png" alt="预览">',
+    `  <img width="30%" src="./${androidScreenshot}" alt="预览">`,
     '  <img src="assets/quiretide.svg" width="32" alt="另一张">',
     '</p>', '',
     '![标志](./assets/quiretide.svg)', '',
@@ -878,12 +876,12 @@ try {
   await linkTable.getByText('在线文档').click()
   await page.waitForSelector('#modal[open]')
   assert.match(await page.locator('#modal .message').innerText(), /https:\/\/example\.org\/manual/)
-  await page.locator('#modal .choices').getByText('取消').click()
+  await closeDialog(() => page.locator('#modal .choices').getByText('取消').click())
   assert.equal(await page.evaluate(() => window.externalLink), undefined)
   await linkTable.getByText('丢失文件').click()
   await page.waitForSelector('#modal[open]')
   assert.match(await page.locator('#modal .message').innerText(), /找不到链接的文档：docs\/missing\.md/)
-  await page.locator('#modal .choices button').first().click()
+  await closeDialog(() => page.locator('#modal .choices button').first().click())
   assert.equal(await page.locator('.docTab').count(), linkTabs)
   for (let visit = 0; visit < 2; visit++) {
     await linkTable.getByText('主题开发手册').click()

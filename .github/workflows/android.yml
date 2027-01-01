@@ -81,15 +81,35 @@ jobs:
         run: |
           set -euo pipefail
           export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          # Ubuntu runners can give avdmanager and the emulator different default AVD directories.
+          unset XDG_CONFIG_HOME
+          export ANDROID_USER_HOME="$HOME/.android"
+          export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
           image='system-images;android-36;google_apis;x86_64'
+          avd=QuireTide
           sdkmanager 'emulator' "$image"
-          echo no | avdmanager create avd --name QuireTide --package "$image" --device pixel_6
+          avdmanager create avd --name "$avd" --package "$image" --device pixel_6 \
+            --path "$ANDROID_AVD_HOME/$avd.avd" <<<no
+          if ! emulator -list-avds | grep -Fx "$avd"; then
+            echo "::error::Emulator cannot find $avd in $ANDROID_AVD_HOME"
+            avdmanager list avd
+            exit 1
+          fi
           sudo chown "$USER" /dev/kvm
-          emulator -avd QuireTide -no-window -no-audio -no-snapshot -no-boot-anim \
+          emulator -avd "$avd" -no-window -no-audio -no-snapshot -no-boot-anim \
             -accel on -gpu swiftshader -camera-back none -camera-front none > .build/emulator.log 2>&1 &
+          emulator_pid=$!
           trap 'adb emu kill >/dev/null 2>&1 || true' EXIT
-          timeout 420 bash -c 'adb wait-for-device; until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 2; done' \
-            || { tail -100 .build/emulator.log; exit 1; }
+          deadline=$((SECONDS + 420))
+          until [[ "$(timeout 5s adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == 1 ]]; do
+            if ! kill -0 "$emulator_pid" 2>/dev/null || (( SECONDS >= deadline )); then
+              echo "::error::Android emulator exited or timed out before completing boot"
+              tail -100 .build/emulator.log
+              exit 1
+            fi
+            sleep 2
+          done
           adb shell input keyevent 82
           adb install "$ANDROID_APK"
           adb logcat -c
